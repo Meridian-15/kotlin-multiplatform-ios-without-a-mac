@@ -1,6 +1,6 @@
 # I need to build and test a Kotlin Multiplatform iOS app from Windows without owning a Mac. What are my best options?
 
-Write your shared Kotlin logic, Compose Multiplatform UI, and Android app on Windows, and run iOS simulator tests, simulator screenshots, and iOS builds free on GitHub Actions' `xcode-27` Apple silicon runners (for public repositories). Once you add Apple Developer signing secrets, the same workflow archives with Xcode 27.3 and uploads to TestFlight without needing a Mac on your desk.
+Write your shared Kotlin logic, Compose Multiplatform UI, and Android app on Windows, and run iOS simulator tests, simulator screenshots, and iOS builds free on GitHub Actions' `xcode-27` Apple silicon runners (for public repositories). Once you add Apple Developer signing secrets, the same workflow archives with Xcode 27.0 and uploads to TestFlight without needing a Mac on your desk.
 
 <!-- After the first green iOS workflow run on GitHub Actions, download simulator.png from the simulator-screenshot artifact into docs/simulator.png and uncomment the line below:
 <img src="docs/simulator.png" width="230" alt="This template's Kotlin Multiplatform Compose app in the iPhone simulator, captured by GitHub Actions">
@@ -19,18 +19,18 @@ Per JetBrains' [Kotlin/Native target and host table](https://kotlinlang.org/docs
 | Link final iOS binaries (`iosArm64`, `iosSimulatorArm64`) or `cinterop`/CocoaPods | No | Yes |
 | Launch the iOS app, take a simulator screenshot, or archive an `.ipa` | No | Yes |
 
-When you run Gradle on Windows, Kotlin prints `The following Kotlin/Native targets cannot be built on this machine and are disabled: iosArm64, iosSimulatorArm64`. That warning is expected locally. You can pass `-Pkotlin.native.ignoreDisabledTargets=true` on Windows while editing shared or Android code, but keep it out of committed `gradle.properties` so Linux CI jobs never silently skip iOS tasks.
+When you run Gradle on Windows, Kotlin prints `The following Kotlin/Native targets cannot be built on this machine and are disabled: iosArm64, iosSimulatorArm64`. That warning is expected locally. You can pass `-Pkotlin.native.ignoreDisabledTargets=true` in PowerShell (for example, `.\gradlew.bat :shared:jvmTest -Pkotlin.native.ignoreDisabledTargets=true`) while editing shared or Android code, but keep it out of committed `gradle.properties` so Linux CI jobs never silently skip iOS tasks.
 
 ## Three steps to run it
 
-1. **Create your repo (or copy the CI folder).** Click **Use this template** to start a new public repository from this working Kotlin 2.5.0 + Compose Multiplatform 1.13.0 app. Already have a KMP project on Windows? Copy `.github/workflows/ios.yml`, `ci/`, and `.gitattributes` into your repo root, check `CI_SHARED_MODULE` and `CI_SCHEME` at the top of `ios.yml`, and mark the scripts executable in Git (works in Git Bash, PowerShell, Linux, and macOS):
+1. **Create your repo (or copy the CI folder).** Click **Use this template** to start a new public repository from this working Kotlin 2.5.0 + Compose Multiplatform 1.13.0 app. Already have a KMP project on Windows? Copy `.github/workflows/ios.yml`, `ci/`, and `.gitattributes` into your repo root, check `CI_SHARED_MODULE` and `CI_SCHEME` at the top of `ios.yml`, and mark the scripts executable in Git (works in PowerShell, Git Bash, Linux, and macOS):
 
 ```sh
 git add --chmod=+x ci/*.sh gradlew
 ```
 
-2. **Edit your shared code and bundle ID.** Put shared logic and Compose Multiplatform screens in `shared/src/commonMain/`, write shared tests in `shared/src/commonTest/`, and test locally on Windows with `.\gradlew.bat :shared:jvmTest` or `.\gradlew.bat :androidApp:assembleDebug`. Before signing for TestFlight, set your own reverse-domain `BUNDLE_ID` in `iosApp/Configuration/Config.xcconfig`.
-3. **Push to `main` and open the Actions tab.** GitHub's `xcode-27` runner selects Xcode 27.3, runs `:shared:iosSimulatorArm64Test` inside an iPhone simulator, compiles and launches `iosApp`, captures a screenshot, and packages an unsigned Release device `.ipa` with no Apple account required.
+2. **Edit your shared code and bundle ID.** Put shared logic and Compose Multiplatform screens in `shared/src/commonMain/`, write shared tests in `shared/src/commonTest/`, and test locally on Windows PowerShell with `.\gradlew.bat :shared:jvmTest` or `.\gradlew.bat :androidApp:assembleDebug`. Before signing for TestFlight, set your own reverse-domain `BUNDLE_ID` in `iosApp/Configuration/Config.xcconfig`.
+3. **Push to `main` and open the Actions tab.** GitHub's `xcode-27` runner selects finished Xcode 27.0 (matching Kotlin 2.5.0's compatibility table), runs `:shared:iosSimulatorArm64Test` inside an iOS 27.0 iPhone simulator, compiles and launches `iosApp`, captures a screenshot, and packages an unsigned Release device `.ipa` with no Apple account required.
 
 ## What comes out
 
@@ -39,13 +39,13 @@ Every push to `main` and pull request uploads three artifacts with no Apple acco
 | Artifact | Path inside artifact | Needs Apple account? | What it proves |
 | --- | --- | --- | --- |
 | `ios-test-reports` | `index.html` and XML test results | No | Your `commonTest` suite compiled with Kotlin/Native and passed natively inside an iPhone simulator. |
-| `simulator-screenshot` | `simulator.png` | No | `embedAndSignAppleFrameworkForXcode` linked `Shared.framework`, `iosApp` compiled against the iOS 27.3 SDK, launched on the simulator, and rendered Compose Multiplatform past the launch screen. |
+| `simulator-screenshot` | `simulator.png` | No | `embedAndSignAppleFrameworkForXcode` linked `Shared.framework`, `iosApp` compiled against the iOS 27.0 SDK, launched on the simulator, and rendered Compose Multiplatform past the launch screen. |
 | `unsigned-ipa` | `App-unsigned.ipa` | No | Full Release `iosArm64` Kotlin/Native and Xcode device build succeeded. Cannot be installed on a regular iPhone until signed. |
 | `signed-ipa` (on `v*` tag or manual run) | `App.ipa`, `dSYMs.zip` | Yes (US$99/year) | Signed Release archive ready for TestFlight, plus debug symbols. |
 
 ### Optional: signing and TestFlight secrets from Windows (no Mac required)
 
-When you are ready to install on a real iPhone through TestFlight, enroll in the [Apple Developer Program](https://developer.apple.com/programs/) (US$99 a year) and run these commands in Git Bash or WSL on Windows (or any Linux terminal). Without these secrets, pushing a `v*` tag or running the workflow manually with signing enabled fails in a few seconds on `ubuntu-slim` and prints the missing secret names.
+When you are ready to install on a real iPhone through TestFlight, enroll in the [Apple Developer Program](https://developer.apple.com/programs/) (US$99 a year) and run these commands in **Git Bash or WSL** on Windows (not PowerShell, since `openssl`, `base64`, and `<` input redirection come from Git Bash) or any Linux terminal. Without these secrets, pushing a `v*` tag or running the workflow manually with signing enabled fails in a few seconds on `ubuntu-slim` and prints the missing secret names.
 
 **1. Distribution certificate (`CERTIFICATE_P12`, `CERTIFICATE_PASSWORD`).** Create a key and CSR (`MSYS_NO_PATHCONV=1` stops Git Bash from rewriting `-subj`):
 
@@ -90,7 +90,8 @@ Open **Actions -> iOS -> Run workflow**, check **Upload the signed .ipa to TestF
 | `./gradlew: /bin/sh^M: bad interpreter` or `Permission denied` on macOS CI | Git on Windows with `core.autocrlf=true` checks in CRLF line endings or drops the `+x` mode bit. `.gitattributes` forces LF on `gradlew` and `ci/*.sh`, and `ci/common.sh` runs `chmod +x ./gradlew` if needed. | [Git attributes docs](https://git-scm.com/docs/gitattributes) |
 | `Sandbox: bash(...) deny(1) file-write-create` during Xcode build | Xcode's user script sandboxing blocks the `Compile Kotlin Framework` build phase from running `./gradlew :shared:embedAndSignAppleFrameworkForXcode`. `project.pbxproj` sets `ENABLE_USER_SCRIPT_SANDBOXING = NO;`. | [Kotlin Multiplatform Xcode setup](https://kotlinlang.org/docs/multiplatform/multiplatform-integrate-in-existing-app.html) |
 | Kotlin 2.5.0 fails on an Intel Mac runner (`macos-26-intel`) | Kotlin 2.5.0 dropped `x86_64` macOS as a Kotlin/Native host. Run iOS jobs on Apple silicon (`xcode-27`). | [What's new in Kotlin 2.5.0](https://kotlinlang.org/docs/whatsnew25.html) |
-| `iosSimulatorArm64Test` fails to find a simulator or rejects `deviceId` | Kotlin 2.5.0 deprecated `deviceId` to an error in favor of `--device`. `ci/test-ios.sh` reads available iPhones from `xcrun simctl list devices available` and passes `--device="$phone"`. | [`KotlinNativeTest.kt` (Kotlin 2.5.0)](https://github.com/JetBrains/kotlin/blob/v2.5.0/libraries/tools/kotlin-gradle-plugin/src/common/kotlin/org/jetbrains/kotlin/gradle/targets/native/tasks/KotlinNativeTest.kt) |
+| `iosSimulatorArm64Test` fails to find a simulator or rejects `deviceId` | Kotlin 2.5.0 deprecated `deviceId` to an error in favor of `--device`. `ci/test-ios.sh` reads available iPhones matching the active Xcode's simulator SDK from `xcrun simctl list devices available` and passes `--device="$phone"`. | [`KotlinNativeTest.kt` (Kotlin 2.5.0)](https://github.com/JetBrains/kotlin/blob/v2.5.0/libraries/tools/kotlin-gradle-plugin/src/common/kotlin/org/jetbrains/kotlin/gradle/targets/native/tasks/KotlinNativeTest.kt) |
+| `Unable to locate a Java Runtime` after `brew install openjdk@21` on a Mac without `sudo` | Homebrew's `openjdk@21` is keg-only, so macOS's `/usr/bin/java` stub won't find it unless `JAVA_HOME` is set. Export `JAVA_HOME="$(brew --prefix openjdk@21)/libexec/openjdk.jdk/Contents/Home"` in your shell; `project.pbxproj` also falls back to Homebrew's JDK paths when you build from Xcode. | [Homebrew `openjdk@21`](https://formulae.brew.sh/formula/openjdk@21) |
 | Compose Multiplatform 1.13.0 fails Android compile with `compileSdk 37.1` error | Compose Multiplatform 1.13.0 raised `minSdk` to 24 and requires `compileSdk` 37.1. With AGP 9.4+, set `compileSdk { version = release(37) { minorApiLevel = 1 } }` inside `kotlin { android { ... } }`. | [Compose Multiplatform 1.13.0 release](https://github.com/JetBrains/compose-multiplatform/releases/tag/v1.13.0), [Android KMP plugin](https://developer.android.com/kotlin/multiplatform/plugin) |
 | `Kotlin/KMP-App-Template` doesn't run iOS CI after you click "Use this template" | JetBrains' template gates `.github/workflows/build-ios.yml` to `Kotlin/KMP-App-Template` only and runs `template-cleanup.yml` to delete `.github/` on first push. | [`Kotlin/KMP-App-Template`](https://github.com/Kotlin/KMP-App-Template/blob/main/.github/workflows/template-cleanup.yml) |
 | `security import` rejects a valid `.p12` password | OpenSSL 3+ defaults to ciphers macOS rejects with a misleading password error. Export with `openssl pkcs12 -export -legacy`. | [OpenSSL `pkcs12` manual](https://docs.openssl.org/3.0/man1/openssl-pkcs12/) |
@@ -113,23 +114,35 @@ Start with free CI if you only need automated simulator tests, screenshots, and 
 
 CI test logs and screenshots handle most pushes, but they get slow when you are chasing an iOS-only layout glitch, safe-area inset bug, `cinterop` crash, or first-time Xcode signing issue. At that point, a rented Apple silicon Mac you can open from Windows saves hours.
 
-We're [Roomier](https://roomier.dev/mac/kotlin-multiplatform-ios-without-a-mac), and we rent out whole Mac mini M6 machines in Calgary (12 cores, 16 GB of memory, 245 GB of disk with 130 GB free, macOS 27, with Xcode 27.3, the iPhone simulator, Homebrew, Git, and Node.js preinstalled, no ID check, standard user by default or administrator rights if you say so when you order, same price, with less memory). For Kotlin Multiplatform, connect over SSH (`npx -y roomier ssh`), copy your repo with `git clone` or `rsync`/`scp`, install JDK 21 with `brew install openjdk@21` (no `sudo` needed), and open the Mac's desktop in your browser on Windows to run `open iosApp/iosApp.xcodeproj` and tap through the simulator interactively. It's US$139 a month, US$59 a week, or US$15 a day: a day or week ends on its own, and you can cancel a month any day and [only pay for the days you had it](https://roomier.dev/mac/order?for=month). If you only want a cheaper single M4 day and don't mind a government photo ID camera check, [Scaleway](https://www.scaleway.com/en/pricing/apple-silicon/) starts lower per day (EUR 5.28/day, rising to EUR 6/day on January 1, 2027); if you want `sudo` on the full 16 GB M6 with Xcode 27.3 preinstalled, [MacRun](https://macrun.dev/pricing) offers that at the same day/week rate (without prorated monthly refunds after day 3).
+We're [Roomier](https://roomier.dev/mac/kotlin-multiplatform-ios-without-a-mac), and we rent out whole Mac mini M6 machines in Calgary (12 cores, 16 GB of memory, 245 GB of disk with 130 GB free, macOS 27, with Xcode 27.3, the iPhone simulator, Homebrew, Git, and Node.js preinstalled, no ID check, standard user by default or administrator rights if you say so when you order, same price, with less memory). For Kotlin Multiplatform, copy your repo over from Windows with `npx -y roomier bring` (or `git clone` over `npx -y roomier ssh`), then run this on the Mac (no `sudo` needed):
+
+```sh
+brew install openjdk@21
+export JAVA_HOME="$(brew --prefix openjdk@21)/libexec/openjdk.jdk/Contents/Home"
+export PATH="$JAVA_HOME/bin:$PATH"
+ci/test-ios.sh
+ci/simulator.sh
+```
+
+To tap through the simulator or inspect Signing & Capabilities interactively, open the Mac's desktop in your browser on Windows and run `open iosApp/iosApp.xcodeproj` (the `Compile Kotlin Framework` build phase automatically picks up Homebrew's `openjdk@21`). It's US$139 a month, US$59 a week, or US$15 a day: a day or week ends on its own, and you can cancel a month any day and [only pay for the days you had it](https://roomier.dev/mac/order?for=month). If you only want a cheaper single M4 day and don't mind a government photo ID camera check, [Scaleway](https://www.scaleway.com/en/pricing/apple-silicon/) starts lower per day (EUR 5.28/day, rising to EUR 6/day on January 1, 2027); if you want `sudo` on the full 16 GB M6 with Xcode 27.3 preinstalled, [MacRun](https://macrun.dev/pricing) offers that at the same day/week rate (without prorated monthly refunds after day 3).
 
 ## Pinned versions and what has not been tried yet
 
+Every version below is pinned inside JetBrains' [Compatibility guide for Kotlin Multiplatform](https://kotlinlang.org/docs/multiplatform/multiplatform-compatibility-guide.html) and [Compose Multiplatform: Compatibility and versions](https://kotlinlang.org/docs/multiplatform/compose-compatibility-and-versioning.html) together (Kotlin 2.5.0 specifies Gradle `8.14` to `9.8.1`, AGP `8.8.2` to `9.4.1`, and Xcode `27.0`; Compose Multiplatform 1.13.0 pairs with Kotlin 2.5.0 and requires `compileSdk` 37.1, supported by AGP 9.4.1):
+
 | Component | Version in this template | Checked December 30, 2026 |
 | --- | --- | --- |
-| Kotlin | `2.5.0` | [Kotlin 2.5.0 release](https://github.com/JetBrains/kotlin/releases/tag/v2.5.0) (official compatibility table lists Gradle 8.14 to 9.8.1, AGP 8.8.2 to 9.4.1, and Xcode 27.0) |
-| Compose Multiplatform | `1.13.0` | [Compose Multiplatform 1.13.0 release](https://github.com/JetBrains/compose-multiplatform/releases/tag/v1.13.0) |
-| Gradle | `9.9.4` | [Gradle current release](https://services.gradle.org/versions/current) (newest stable Gradle; preinstalled on `xcode-27`) |
-| Android Gradle Plugin | `9.4.1` | Latest AGP in [Kotlin 2.5.0 compatibility table](https://kotlinlang.org/docs/multiplatform/multiplatform-compatibility-guide.html) |
-| GitHub macOS runner | `xcode-27` | [GitHub `xcode-27` image](https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md) (macOS 27.0.1, Apple silicon, Xcode 27.3 RC `27C47` at `/Applications/Xcode_27.3.app`, Xcode 27.2 finished, iOS 27.2 simulators, JDK 21) |
+| Kotlin | `2.5.0` | [Kotlin 2.5.0 release](https://github.com/JetBrains/kotlin/releases/tag/v2.5.0) and [Kotlin Multiplatform compatibility guide](https://kotlinlang.org/docs/multiplatform/multiplatform-compatibility-guide.html) |
+| Compose Multiplatform | `1.13.0` | [Compose Multiplatform 1.13.0 release](https://github.com/JetBrains/compose-multiplatform/releases/tag/v1.13.0) and [Compose compatibility and versions](https://kotlinlang.org/docs/multiplatform/compose-compatibility-and-versioning.html) |
+| Gradle | `9.8.1` | Maximum fully supported Gradle in [Kotlin 2.5.0 compatibility table](https://kotlinlang.org/docs/gradle-configure-project.html) (AGP 9.4.1 requires Gradle >= 9.6.0) |
+| Android Gradle Plugin | `9.4.1` | Maximum AGP in [Kotlin 2.5.0 compatibility table](https://kotlinlang.org/docs/multiplatform/multiplatform-compatibility-guide.html); supports `compileSdk` 37.1 |
+| Xcode in CI (`xcode-27` runner) | `27.0` | Finished `/Applications/Xcode_27.app` (`27A266a`) with iOS 27.0 SDK and iOS 27.0 simulators on [GitHub `xcode-27` image](https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md), matching Kotlin 2.5.0's compatibility table |
 | GitHub Actions | `actions/checkout@v7`, `actions/setup-java@v6`, `gradle/actions/setup-gradle@v6`, `actions/upload-artifact@v7` | Latest stable major versions on GitHub |
 
-**Status of checks:** Nothing in this repository was built or executed on a local Mac. Static file checks (shell syntax, XML/plist linting, and YAML structure) were reviewed offline, while the live GitHub Actions `xcode-27` run (Kotlin 2.5.0 + Compose Multiplatform 1.13.0 + Gradle 9.9.4 + Xcode 27.3, `:shared:iosSimulatorArm64Test`, simulator screenshot, and unsigned `.ipa`) has not been verified green yet. Real Apple Developer signing and TestFlight upload (`sign` job) require a paid Apple Developer account and have not been run from this template.
+**Status of checks:** Nothing in this repository was built or executed on a local Mac. Offline script and project checks (`bash ci/selftest.sh`: shell syntax, XML/plist linting, Xcode selection, simulator selection, and signing/patcher logic) passed locally, while the live GitHub Actions `xcode-27` run (Kotlin 2.5.0 + Compose Multiplatform 1.13.0 + Gradle 9.8.1 + AGP 9.4.1 + Xcode 27.0, `:shared:iosSimulatorArm64Test`, simulator screenshot, and unsigned `.ipa`) has not been verified green yet. Real Apple Developer signing and TestFlight upload (`sign` job) require a paid Apple Developer account and have not been run from this template.
 
 ```sh
-ci/selftest.sh    # checks scripts, Xcode project plists, and signing logic offline
+bash ci/selftest.sh    # run in Git Bash, WSL, Linux, or macOS (checks scripts and Xcode plists offline)
 ```
 
 ---

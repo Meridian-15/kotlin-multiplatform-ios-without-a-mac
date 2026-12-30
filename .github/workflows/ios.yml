@@ -46,7 +46,7 @@ jobs:
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v6
       - run: ci/clean.sh before
-      - run: ci/xcode.sh 27.3
+      - run: ci/xcode.sh 27.0
       - name: Run shared Kotlin tests on iOS simulator
         run: ci/test-ios.sh
       - uses: actions/upload-artifact@v7
@@ -101,7 +101,7 @@ jobs:
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v6
       - run: ci/clean.sh before
-      - run: ci/xcode.sh 27.3
+      - run: ci/xcode.sh 27.0
       - run: ci/sign-in.sh
         env:
           CERTIFICATE_P12: ${{ secrets.CERTIFICATE_P12 }}

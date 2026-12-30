@@ -33,6 +33,9 @@ restore() {
 trap restore EXIT
 
 build_number="${CI_BUILD_NUMBER:-${GITHUB_RUN_NUMBER:-1}.${GITHUB_RUN_ATTEMPT:-1}}"
+if [[ ! "$build_number" =~ ^[0-9]+(\.[0-9]+){0,2}$ ]]; then
+  stop "Invalid build number: $build_number" "Apple's CFBundleVersion must be 1 to 3 period-separated non-negative integers (for example, 42 or 12.1)."
+fi
 marketing_version="${CI_MARKETING_VERSION:-}"
 
 python3 - "$pbxproj" "$IOS_SCHEME" "$SIGN_IDENTITY" "$SIGN_TEAM" "$SIGN_PROFILE" "$SIGN_BUNDLE_ID" "$build_number" "$marketing_version" > "$work/info_plist_rel" <<'PY'

@@ -92,14 +92,53 @@ detect_xcode_container() {
   fi
 }
 
-# Picks the first available numbered iPhone under the newest "-- iOS X.Y --" runtime, falling back to any iPhone.
+# Picks an available iPhone simulator matching (or at most) the active Xcode's iphonesimulator SDK version.
 pick_iphone_simulator() {
-  local devices="" phone=""
+  local devices="" sdk_ver="" phone=""
   devices="$(xcrun simctl list devices available)"
-  phone="$(printf '%s\n' "$devices" | awk '/^-- /{ios = /^-- iOS/} ios && /^ +iPhone [0-9]/{print; ios = 0}' | sed -n 's/.*(\([0-9A-F-]\{36\}\)).*/\1/p' | tail -1)"
-  if [ -z "$phone" ]; then
-    phone="$(printf '%s\n' "$devices" | awk '/^-- /{ios = /^-- iOS/} ios && /^ +iPhone/{print; ios = 0}' | sed -n 's/.*(\([0-9A-F-]\{36\}\)).*/\1/p' | tail -1)"
-  fi
+  sdk_ver="$(xcrun --sdk iphonesimulator --show-sdk-version 2>/dev/null || true)"
+  phone="$(printf '%s\n' "$devices" | awk -v max_ver="$sdk_ver" '
+    function ver_key(v,   parts, n) {
+      n = split(v, parts, ".")
+      return (parts[1] + 0) * 10000 + (n >= 2 ? parts[2] + 0 : 0) * 100 + (n >= 3 ? parts[3] + 0 : 0)
+    }
+    BEGIN {
+      max_k = (max_ver != "" ? ver_key(max_ver) : 0)
+      best_fit_num_k = -1; best_fit_num = ""
+      best_fit_any_k = -1; best_fit_any = ""
+      best_all_num_k = -1; best_all_num = ""
+      best_all_any_k = -1; best_all_any = ""
+      cur_k = -1
+    }
+    /^-- / {
+      cur_k = -1
+      if ($0 ~ /^-- iOS [0-9]/) {
+        s = $0
+        sub(/^-- iOS /, "", s)
+        sub(/ --$/, "", s)
+        cur_k = ver_key(s)
+      }
+      next
+    }
+    cur_k >= 0 && /^ +iPhone/ {
+      if (match($0, /\([0-9A-Fa-f]+-[0-9A-Fa-f]+-[0-9A-Fa-f]+-[0-9A-Fa-f]+-[0-9A-Fa-f]+\)/) && RLENGTH == 38) {
+        udid = substr($0, RSTART + 1, RLENGTH - 2)
+        is_num = ($0 ~ /^ +iPhone [0-9]/)
+        if (is_num && cur_k > best_all_num_k) { best_all_num_k = cur_k; best_all_num = udid }
+        if (cur_k > best_all_any_k) { best_all_any_k = cur_k; best_all_any = udid }
+        if (max_k > 0 && cur_k <= max_k) {
+          if (is_num && cur_k > best_fit_num_k) { best_fit_num_k = cur_k; best_fit_num = udid }
+          if (cur_k > best_fit_any_k) { best_fit_any_k = cur_k; best_fit_any = udid }
+        }
+      }
+    }
+    END {
+      if (best_fit_num != "") print best_fit_num
+      else if (best_fit_any != "") print best_fit_any
+      else if (best_all_num != "") print best_all_num
+      else if (best_all_any != "") print best_all_any
+    }
+  ')"
   if [ -z "$phone" ]; then
     stop "This Mac has no iPhone simulator" "Install an iOS simulator runtime from Apple: \`xcodebuild -downloadPlatform iOS\`"
   fi
@@ -130,7 +169,7 @@ bundle_id() {
 
   for cfg in "$IOS_DIR/Configuration/Config.xcconfig" "$IOS_DIR/Config.xcconfig"; do
     if [ -f "$cfg" ]; then
-      val="$(awk -F= '/^[[:space:]]*BUNDLE_ID[[:space:]]*=/{sub(/^[[:space:]]+/, "", $2); sub(/[[:space:]]+$/, "", $2); print $2; exit}' "$cfg")"
+      val="$(awk -F= '/^[[:space:]]*BUNDLE_ID[[:space:]]*=/{sub(/\r$/, "", $2); sub(/\/\/.*$/, "", $2); sub(/^[[:space:]]+/, "", $2); sub(/[[:space:]]+$/, "", $2); print $2; exit}' "$cfg")"
       if [ -n "$val" ] && [[ "$val" != *'$('* ]] && [[ "$val" != *'${'* ]]; then
         printf '%s' "$val"
         return

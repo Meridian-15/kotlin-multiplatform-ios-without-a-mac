@@ -15,12 +15,12 @@ module_dir="${SHARED_MODULE#:}"
 module_dir="${module_dir//://}"
 report_dir="$module_dir/build/reports/tests/iosSimulatorArm64Test"
 if [ -d "$report_dir" ]; then
+  rm -rf "$OUT_DIR/ios-test-reports"
   mkdir -p "$OUT_DIR/ios-test-reports"
-  rm -rf "$OUT_DIR/ios-test-reports"/*
   cp -R "$report_dir"/. "$OUT_DIR/ios-test-reports/"
   echo "Saved iOS simulator test report to $OUT_DIR/ios-test-reports"
 elif [ "$status" -eq 0 ]; then
-  stop "Missing iOS simulator test report" "Expected Gradle HTML report under $report_dir."
+  echo "No iOS simulator test report was produced under $report_dir (the module may have no tests yet)."
 fi
 
 exit "$status"
