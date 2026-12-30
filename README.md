@@ -2,9 +2,7 @@
 
 Write your shared Kotlin logic, Compose Multiplatform UI, and Android app on Windows, and run iOS simulator tests, simulator screenshots, and iOS builds free on GitHub Actions' `xcode-27` Apple silicon runners (for public repositories). Once you add Apple Developer signing secrets, the same workflow archives with Xcode 27.0 and uploads to TestFlight without needing a Mac on your desk.
 
-<!-- After the first green iOS workflow run on GitHub Actions, download simulator.png from the simulator-screenshot artifact into docs/simulator.png and uncomment the line below:
-<img src="docs/simulator.png" width="230" alt="This template's Kotlin Multiplatform Compose app in the iPhone simulator, captured by GitHub Actions">
--->
+<img src="docs/simulator.png" width="230" alt="This template's Kotlin Multiplatform Compose app in the iPhone simulator, built and photographed on a Mac mini M6 with ci/simulator.sh">
 
 ## What works on Windows by itself, and what doesn't
 
@@ -124,6 +122,8 @@ ci/test-ios.sh
 ci/simulator.sh
 ```
 
+We ran these steps there on December 30, 2026, with this template and over SSH from another Mac: 11 seconds for the JDK, 1 min 57 s for the first test run in the simulator (Gradle, Kotlin/Native and Compose are downloaded in it), 34 seconds to build the app and open it, and 6 seconds for the tests a second time.
+
 To tap through the simulator or inspect Signing & Capabilities interactively, open the Mac's desktop in your browser on Windows and run `open iosApp/iosApp.xcodeproj` (the `Compile Kotlin Framework` build phase automatically picks up Homebrew's `openjdk@21`). It's US$139 a month, US$59 a week, or US$15 a day: a day or week ends on its own, and you can cancel a month any day and [only pay for the days you had it](https://roomier.dev/mac/order?for=month). If you only want a cheaper single M4 day and don't mind a government photo ID camera check, [Scaleway](https://www.scaleway.com/en/pricing/apple-silicon/) starts lower per day (EUR 5.28/day, rising to EUR 6/day on January 1, 2027); if you want `sudo` on the full 16 GB M6 with Xcode 27.3 preinstalled, [MacRun](https://macrun.dev/pricing) offers that at the same day/week rate (without prorated monthly refunds after day 3).
 
 ## Pinned versions and what has not been tried yet
@@ -139,7 +139,7 @@ Every version below is pinned inside JetBrains' [Compatibility guide for Kotlin 
 | Xcode in CI (`xcode-27` runner) | `27.0` | Finished `/Applications/Xcode_27.app` (`27A266a`) with iOS 27.0 SDK and iOS 27.0 simulators on [GitHub `xcode-27` image](https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md), matching Kotlin 2.5.0's compatibility table |
 | GitHub Actions | `actions/checkout@v7`, `actions/setup-java@v6`, `gradle/actions/setup-gradle@v6`, `actions/upload-artifact@v7` | Latest stable major versions on GitHub |
 
-**Status of checks:** Nothing in this repository was built or executed on a local Mac. Offline script and project checks (`bash ci/selftest.sh`: shell syntax, XML/plist linting, Xcode selection, simulator selection, and signing/patcher logic) passed locally, while the live GitHub Actions `xcode-27` run (Kotlin 2.5.0 + Compose Multiplatform 1.13.0 + Gradle 9.8.1 + AGP 9.4.1 + Xcode 27.0, `:shared:iosSimulatorArm64Test`, simulator screenshot, and unsigned `.ipa`) has not been verified green yet. Real Apple Developer signing and TestFlight upload (`sign` job) require a paid Apple Developer account and have not been run from this template.
+**Status of checks:** On a Mac mini M6 (macOS 27.3.1, Xcode 27.3, standard user, December 30, 2026), `ci/test-ios.sh` and `ci/simulator.sh` both passed: the shared tests ran in an iPhone simulator and the Compose app opened there. JetBrains' compatibility table lists Xcode 27.0 for Kotlin 2.5.0, and Xcode 27.3 worked for this app. Offline script and project checks (`bash ci/selftest.sh`: shell syntax, XML/plist linting, Xcode selection, simulator selection, and signing/patcher logic) passed locally, while the live GitHub Actions `xcode-27` run (Kotlin 2.5.0 + Compose Multiplatform 1.13.0 + Gradle 9.8.1 + AGP 9.4.1 + Xcode 27.0, `:shared:iosSimulatorArm64Test`, simulator screenshot, and unsigned `.ipa`) has not been verified green yet. Real Apple Developer signing and TestFlight upload (`sign` job) require a paid Apple Developer account and have not been run from this template.
 
 ```sh
 bash ci/selftest.sh    # run in Git Bash, WSL, Linux, or macOS (checks scripts and Xcode plists offline)
