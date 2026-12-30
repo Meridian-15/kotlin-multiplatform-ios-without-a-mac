@@ -1,0 +1,18 @@
+# Runs the offline self-test for the shell scripts in ci/ and Xcode project files.
+name: Scripts
+on:
+  push:
+    paths: ['ci/**', 'iosApp/**', '.github/workflows/scripts.yml']
+  pull_request:
+    paths: ['ci/**', 'iosApp/**', '.github/workflows/scripts.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  selftest:
+    runs-on: macos-26-intel
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: ci/selftest.sh
