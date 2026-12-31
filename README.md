@@ -4,6 +4,8 @@ Write your shared Kotlin logic, Compose Multiplatform UI, and Android app on Win
 
 <img src="docs/simulator.png" width="230" alt="This template's Kotlin Multiplatform Compose app in the iPhone simulator, built and photographed on a Mac mini M6 with ci/simulator.sh">
 
+We're [Roomier](https://roomier.dev/mac/kotlin-multiplatform-ios-without-a-mac), and we rent out Macs. If you need to tap through your app instead of reading CI screenshots, you can run it in the iPhone simulator of a rented Mac mini M6, with its desktop in your browser on Windows. Xcode 27.3 and the iPhone simulator are on it, and nobody asks for your ID. It's [US$15 a day](https://roomier.dev/mac/order?for=day&from=github), US$59 a week or US$139 a month. [What it's good for](#when-you-need-to-tap-the-app-yourself-and-look-for-a-fault)
+
 ## What works on Windows by itself, and what doesn't
 
 Per JetBrains' [Kotlin/Native target and host table](https://kotlinlang.org/docs/native-target-support.html) and [Kotlin Multiplatform FAQ](https://kotlinlang.org/docs/multiplatform/faq.html), Apple restricts `xcodebuild`, the iOS SDK, and the iOS simulator to macOS. Starting with **Kotlin 2.5.0**, JetBrains also [dropped Intel macOS (`x86_64`) as a Kotlin/Native host](https://kotlinlang.org/docs/whatsnew25.html), so building Apple targets now requires an Apple silicon Mac.
